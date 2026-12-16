@@ -1,15 +1,14 @@
 /*
-    ПУБЛИЧНЫЙ РЕЙТИНГ
+    ПУБЛИЧНЫЙ РЕЙТИНГ + АНОНИМНОЕ ГОЛОСОВАНИЕ
 
-    Чтобы добавить человека:
-    1. Добавьте новый объект в массив people.
-    2. Укажите уникальный id.
-    3. Укажите имя.
-    4. Укажите балл от -100 до 100.
-    5. Заполните обоснование.
-
-    Посетители сайта могут только просматривать рейтинг.
+    Основной рейтинг ниже задаётся владельцем сайта вручную.
+    Пользовательские оценки сохраняются отдельно в Supabase.
+    Посетители не могут менять основной рейтинг.
 */
+
+// --------------------------------------------------
+// SUPABASE
+// --------------------------------------------------
 
 const SUPABASE_URL = "https://riuzxnxcmeaxdtbbwwtl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_SrCS7TsUKwRGcKOPf2kb0Q_jBYgLMIQ";
@@ -22,33 +21,36 @@ const supabaseClient = window.supabase.createClient(
 let currentUser = null;
 
 async function initAnonymousAuth() {
-    // Проверяем существующую сессию
-    const { data: sessionData, error: sessionError } =
-        await supabaseClient.auth.getSession();
+    try {
+        const { data: sessionData, error: sessionError } =
+            await supabaseClient.auth.getSession();
 
-    if (sessionError) {
-        console.error("Ошибка получения сессии:", sessionError);
-        return;
-    }
+        if (sessionError) throw sessionError;
 
-    if (sessionData.session) {
-        currentUser = sessionData.session.user;
-        return;
-    }
+        if (sessionData.session) {
+            currentUser = sessionData.session.user;
+            return currentUser;
+        }
 
-    // Создаём анонимного пользователя
-    const { data, error } =
-        await supabaseClient.auth.signInAnonymously();
+        const { data, error } =
+            await supabaseClient.auth.signInAnonymously();
 
-    if (error) {
+        if (error) throw error;
+
+        currentUser = data.user;
+        return currentUser;
+    } catch (error) {
         console.error("Ошибка анонимной авторизации:", error);
-        return;
+        return null;
     }
-
-    currentUser = data.user;
 }
 
-initAnonymousAuth();
+// Обещание используется при отправке голоса, чтобы не отправить его до входа.
+const authReady = initAnonymousAuth();
+
+// --------------------------------------------------
+// ОСНОВНОЙ РЕЙТИНГ
+// --------------------------------------------------
 
 const people = [
     {
@@ -173,7 +175,10 @@ const people = [
     }
 ];
 
-// Элементы страницы
+// --------------------------------------------------
+// ЭЛЕМЕНТЫ СТРАНИЦЫ
+// --------------------------------------------------
+
 const markersContainer = document.getElementById("scale-markers");
 const scaleArea = document.getElementById("scale-area");
 
@@ -192,14 +197,24 @@ const sortSelect = document.getElementById("sort-select");
 const prevButton = document.getElementById("prev-button");
 const nextButton = document.getElementById("next-button");
 
+// Элементы формы голосования
+const votePerson = document.getElementById("vote-person");
+const voteScore = document.getElementById("vote-score");
+const voteScoreValue = document.getElementById("vote-score-value");
+const voteReason = document.getElementById("vote-reason");
+const voteSubmit = document.getElementById("vote-submit");
+const voteStatus = document.getElementById("vote-status");
+
 let selectedId = people[0]?.id ?? null;
 
-// Форматирование балла
+// --------------------------------------------------
+// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ РЕЙТИНГА
+// --------------------------------------------------
+
 function formatScore(score) {
     return score > 0 ? `+${score}` : String(score);
 }
 
-// Категории
 function getCategory(score) {
     if (score <= -80) return "Абсолютный нормис";
     if (score <= -50) return "Типичный нормис";
@@ -207,46 +222,45 @@ function getCategory(score) {
     if (score < 20) return "На грани";
     if (score < 50) return "Скорее нефор";
     if (score < 80) return "Типичный нефор";
-
     return "Абсолютный нефор";
 }
 
-// Цвет точки
 function getColor(score) {
     if (score <= -20) return "#ff5570";
     if (score >= 20) return "#478bff";
-
     return "#b17cff";
 }
 
-// Сортировка
+// Сортировка списка зависит от выбранного пользователем порядка.
 function getSortedPeople() {
     return [...people].sort((a, b) => {
         if (sortSelect.value === "desc") {
             return b.score - a.score;
         }
-
         return a.score - b.score;
     });
 }
 
-// Поиск выбранного человека
+// Порядок навигации всегда слева направо по шкале: -100 -> +100.
+function getNavigationPeople() {
+    return [...people].sort((a, b) => a.score - b.score);
+}
+
 function getSelectedPerson() {
     return people.find(person => person.id === selectedId);
 }
 
-// Вертикальное распределение точек.
-// Близкие точки получают разные уровни,
-// чтобы не накладываться друг на друга.
+// --------------------------------------------------
+// ШКАЛА
+// --------------------------------------------------
+
 function calculateLanes() {
     const sorted = [...people].sort((a, b) => a.score - b.score);
-
     const laneLastPosition = [];
     const result = [];
 
     sorted.forEach(person => {
         const position = (person.score + 100) / 2;
-
         let lane = 0;
 
         while (
@@ -268,13 +282,11 @@ function calculateLanes() {
     return result;
 }
 
-// Отрисовка общей шкалы
 function renderScale() {
     markersContainer.innerHTML = "";
 
     const positionedPeople = calculateLanes();
 
-    // Уровни располагаются над градиентной полосой.
     const maxLane = Math.max(
         0,
         ...positionedPeople.map(person => person.lane)
@@ -299,15 +311,14 @@ function renderScale() {
         const markerY = topOffset + person.lane * laneSpacing;
         const color = getColor(person.score);
 
-        // Соединительная линия
         const stem = document.createElement("div");
         stem.className = "marker-stem";
         stem.style.top = `${markerY + 9}px`;
         stem.style.height = `${Math.max(0, lineTop - markerY - 9)}px`;
 
-        // Точка
         const dot = document.createElement("button");
         dot.className = "marker-dot";
+        dot.type = "button";
 
         if (person.id === selectedId) {
             dot.classList.add("active");
@@ -316,7 +327,6 @@ function renderScale() {
         dot.style.top = `${markerY}px`;
         dot.style.background = color;
         dot.style.color = color;
-
         dot.title = `${person.name}: ${formatScore(person.score)}`;
         dot.setAttribute(
             "aria-label",
@@ -332,16 +342,16 @@ function renderScale() {
     });
 }
 
-// Выбор человека
+// --------------------------------------------------
+// ВЫБОР И ОТОБРАЖЕНИЕ УЧАСТНИКА
+// --------------------------------------------------
+
 function selectPerson(id) {
     selectedId = id;
-
     render();
 
     selectedSection.classList.remove("highlight");
-
     void selectedSection.offsetWidth;
-
     selectedSection.classList.add("highlight");
 
     selectedSection.scrollIntoView({
@@ -350,17 +360,14 @@ function selectPerson(id) {
     });
 }
 
-// Отображение выбранного человека
 function renderSelected() {
     const person = getSelectedPerson();
-
     if (!person) return;
 
-    const sorted = getSortedPeople();
+    const sorted = getNavigationPeople();
     const position = sorted.findIndex(p => p.id === person.id);
 
     selectedName.textContent = person.name;
-
     selectedScore.textContent = formatScore(person.score);
     selectedScore.style.color = getColor(person.score);
 
@@ -377,7 +384,6 @@ function renderSelected() {
     nextButton.disabled = position >= sorted.length - 1;
 }
 
-// Список участников
 function renderList() {
     peopleList.innerHTML = "";
 
@@ -386,12 +392,11 @@ function renderList() {
     sorted.forEach(person => {
         const card = document.createElement("button");
         card.className = "person-card";
+        card.type = "button";
 
         if (person.id === selectedId) {
             card.classList.add("active");
         }
-
-        card.type = "button";
 
         const info = document.createElement("div");
         info.className = "person-info";
@@ -422,9 +427,8 @@ function renderList() {
     });
 }
 
-// Переключение участников
 function navigatePerson(direction) {
-    const sorted = getSortedPeople();
+    const sorted = getNavigationPeople();
 
     const currentIndex = sorted.findIndex(
         person => person.id === selectedId
@@ -432,34 +436,132 @@ function navigatePerson(direction) {
 
     const nextIndex = currentIndex + direction;
 
-    if (nextIndex < 0 || nextIndex >= sorted.length) {
-        return;
-    }
+    if (nextIndex < 0 || nextIndex >= sorted.length) return;
 
     selectPerson(sorted[nextIndex].id);
 }
 
-prevButton.addEventListener("click", () => {
-    navigatePerson(-1);
-});
-
-nextButton.addEventListener("click", () => {
-    navigatePerson(1);
-});
-
-// Изменение порядка сортировки
+prevButton.addEventListener("click", () => navigatePerson(-1));
+nextButton.addEventListener("click", () => navigatePerson(1));
 sortSelect.addEventListener("change", render);
 
-// Полная отрисовка
-function render() {
-    totalCount.textContent = `${people.length} ${getWord(people.length)}`;
+// --------------------------------------------------
+// АНОНИМНОЕ ГОЛОСОВАНИЕ
+// --------------------------------------------------
 
-    renderScale();
-    renderSelected();
-    renderList();
+function initVotingForm() {
+    votePerson.innerHTML = "";
+
+    people.forEach(person => {
+        const option = document.createElement("option");
+        option.value = person.id;
+        option.textContent = person.name;
+        votePerson.appendChild(option);
+    });
+
+    // Если пользователь нажал «оценить» после выбора участника,
+    // форма автоматически выбирает этого человека.
+    votePerson.value = selectedId;
 }
 
-// Склонение слова "человек"
+voteScore.addEventListener("input", () => {
+    voteScoreValue.textContent = formatScore(Number(voteScore.value));
+});
+
+votePerson.addEventListener("change", async () => {
+    voteStatus.textContent = "";
+    await loadExistingVote();
+});
+
+async function loadExistingVote() {
+    voteStatus.textContent = "";
+
+    try {
+        await authReady;
+        if (!currentUser) return;
+
+        const { data, error } = await supabaseClient
+            .from("votes")
+            .select("score, reason")
+            .eq("person_id", votePerson.value)
+            .eq("user_id", currentUser.id)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (data) {
+            voteScore.value = data.score;
+            voteScoreValue.textContent = formatScore(data.score);
+            voteReason.value = data.reason || "";
+            voteStatus.textContent = "Твоя предыдущая оценка загружена. Её можно изменить.";
+        } else {
+            voteScore.value = 0;
+            voteScoreValue.textContent = "0";
+            voteReason.value = "";
+        }
+    } catch (error) {
+        console.error("Не удалось загрузить предыдущий голос:", error);
+        voteStatus.textContent = "Не удалось проверить предыдущую оценку.";
+    }
+}
+
+async function submitVote() {
+    voteSubmit.disabled = true;
+    voteStatus.textContent = "Отправляем голос...";
+
+    try {
+        await authReady;
+
+        if (!currentUser) {
+            throw new Error(
+                "Не удалось выполнить анонимный вход. Обнови страницу и попробуй снова."
+            );
+        }
+
+        const personId = votePerson.value;
+        const score = Number(voteScore.value);
+        const reason = voteReason.value.trim();
+
+        if (!people.some(person => person.id === personId)) {
+            throw new Error("Выбран неизвестный участник.");
+        }
+
+        if (!Number.isInteger(score) || score < -100 || score > 100) {
+            throw new Error("Оценка должна быть целым числом от -100 до 100.");
+        }
+
+        const { error } = await supabaseClient
+            .from("votes")
+            .upsert(
+                {
+                    person_id: personId,
+                    user_id: currentUser.id,
+                    score,
+                    reason,
+                    updated_at: new Date().toISOString()
+                },
+                {
+                    onConflict: "user_id,person_id"
+                }
+            );
+
+        if (error) throw error;
+
+        voteStatus.textContent = "Голос успешно сохранён!";
+    } catch (error) {
+        console.error("Ошибка голосования:", error);
+        voteStatus.textContent = `Не удалось сохранить голос: ${error.message}`;
+    } finally {
+        voteSubmit.disabled = false;
+    }
+}
+
+voteSubmit.addEventListener("click", submitVote);
+
+// --------------------------------------------------
+// ОБЩАЯ ОТРИСОВКА
+// --------------------------------------------------
+
 function getWord(number) {
     const n = Math.abs(number) % 100;
     const last = n % 10;
@@ -467,9 +569,26 @@ function getWord(number) {
     if (n > 10 && n < 20) return "человек";
     if (last === 1) return "человек";
     if (last >= 2 && last <= 4) return "человека";
-
     return "человек";
 }
 
+function render() {
+    totalCount.textContent = `${people.length} ${getWord(people.length)}`;
+    renderScale();
+    renderSelected();
+    renderList();
+}
+
 // Первоначальный запуск
+initVotingForm();
 render();
+
+// После загрузки анонимной сессии проверяем, есть ли голос за выбранного участника.
+authReady.then(() => {
+    if (currentUser) {
+        loadExistingVote();
+    } else {
+        voteStatus.textContent =
+            "Не удалось подключиться к голосованию. Попробуй обновить страницу.";
+    }
+});
