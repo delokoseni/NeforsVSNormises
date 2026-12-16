@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="Общий рейтинг нормисов и неформалов.">
+    <title>Нормис vs Нефор — рейтинг</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+
+        <header class="header">
+            <div class="logo">⚡ НОРМИС <span>/</span> НЕФОР</div>
+            <p>Объективный рейтинг субъективной нефористости</p>
+        </header>
+
+        <main>
+
+            <section class="hero">
+                <div class="hero-tag">ОБЩИЙ РЕЙТИНГ</div>
+                <h1>Шкала <span>нефористости</span></h1>
+                <p>От абсолютного нормиса до абсолютного нефора.</p>
+            </section>
+
+            <section class="scale-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Общая шкала</h2>
+                        <p>Выберите точку, чтобы посмотреть участника</p>
+                    </div>
+                    <div class="total-counter" id="total-count">20 человек</div>
+                </div>
+
+                <div class="scale-labels">
+                    <span class="normis-label">😐 НОРМИС</span>
+                    <span class="nefor-label">НЕФОР 🤘</span>
+                </div>
+
+                <div class="scale-area" id="scale-area">
+                    <div class="markers" id="scale-markers"></div>
+
+                    <div class="gradient-line">
+                        <div class="zero-line"></div>
+                    </div>
+                </div>
+
+                <div class="scale-numbers">
+                    <span>-100</span>
+                    <span>-50</span>
+                    <span>0</span>
+                    <span>+50</span>
+                    <span>+100</span>
+                </div>
+
+                <div class="scale-legend">
+                    <span><i class="legend-dot normis-dot"></i> Нормисы</span>
+                    <span><i class="legend-dot middle-dot"></i> Среднее значение</span>
+                    <span><i class="legend-dot nefor-dot"></i> Нефоры</span>
+                </div>
+            </section>
+
+            <section class="selected-section" id="selected-section">
+                <div class="selected-top">
+                    <div>
+                        <div class="selected-label">ВЫБРАННЫЙ УЧАСТНИК</div>
+                        <h2 id="selected-name">Илья Симонов</h2>
+                    </div>
+
+                    <div class="selected-score" id="selected-score">-80</div>
+                </div>
+
+                <div class="selected-category" id="selected-category">
+                    Абсолютный нормис
+                </div>
+
+                <div class="selected-divider"></div>
+
+                <h3>Обоснование оценки</h3>
+
+                <div class="reason-box" id="selected-reason">
+                    Обоснование пока не добавлено.
+                </div>
+
+                <div class="selected-navigation">
+                    <button id="prev-button" class="nav-button">
+                        ← Предыдущий
+                    </button>
+
+                    <span id="selected-position">1 / 20</span>
+
+                    <button id="next-button" class="nav-button">
+                        Следующий →
+                    </button>
+                </div>
+            </section>
+
+            <section class="rating-section">
+                <div class="section-heading rating-heading">
+                    <div>
+                        <h2>Все участники</h2>
+                        <p>Нажмите на человека для просмотра оценки</p>
+                    </div>
+
+                    <select id="sort-select">
+                        <option value="desc">Сначала нефоры</option>
+                        <option value="asc">Сначала нормисы</option>
+                    </select>
+                </div>
+
+                <div class="people-list" id="people-list"></div>
+            </section>
+
+        </main>
+
+        <footer>
+            <p>Создано исключительно в научных целях.</p>
+            <p>© 2026 Нормис / Нефор Rating</p>
+        </footer>
+
+    </div>
+
+    <script src="index.js"></script>
+</body>
+</html>
