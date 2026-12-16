@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -47,7 +46,6 @@
 
                 <div class="scale-area" id="scale-area">
                     <div class="markers" id="scale-markers"></div>
-
                     <div class="gradient-line">
                         <div class="zero-line"></div>
                     </div>
@@ -74,7 +72,6 @@
                         <div class="selected-label">ВЫБРАННЫЙ УЧАСТНИК</div>
                         <h2 id="selected-name">Илья Симонов</h2>
                     </div>
-
                     <div class="selected-score" id="selected-score">-80</div>
                 </div>
 
@@ -85,21 +82,60 @@
                 <div class="selected-divider"></div>
 
                 <h3>Обоснование оценки</h3>
-
                 <div class="reason-box" id="selected-reason">
                     Обоснование пока не добавлено.
                 </div>
 
                 <div class="selected-navigation">
-                    <button id="prev-button" class="nav-button">
+                    <button id="prev-button" class="nav-button" type="button">
                         ← Предыдущий
                     </button>
-
                     <span id="selected-position">1 / 20</span>
-
-                    <button id="next-button" class="nav-button">
+                    <button id="next-button" class="nav-button" type="button">
                         Следующий →
                     </button>
+                </div>
+            </section>
+
+            <!-- Голосование пользователей -->
+            <section class="voting-section" id="voting-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Оценить участника</h2>
+                        <p>Анонимно. Можно оценить любого человека из списка.</p>
+                    </div>
+                </div>
+
+                <div class="voting-form">
+                    <label for="vote-person">Кого оцениваем?</label>
+                    <select id="vote-person"></select>
+
+                    <div class="vote-score-heading">
+                        <label for="vote-score">Твоя оценка</label>
+                        <strong id="vote-score-value">0</strong>
+                    </div>
+                    <input type="range" id="vote-score" min="-100" max="100" step="1" value="0">
+                    <div class="vote-range-labels">
+                        <span>−100 · Нормис</span>
+                        <span>Нефор · +100</span>
+                    </div>
+
+                    <label for="vote-reason">Обоснование (необязательно)</label>
+                    <textarea
+                        id="vote-reason"
+                        maxlength="500"
+                        rows="4"
+                        placeholder="Почему ты поставил такую оценку? До 500 символов."
+                    ></textarea>
+
+                    <button id="vote-submit" type="button">
+                        Отправить голос
+                    </button>
+                    <p id="vote-status" class="vote-status" role="status" aria-live="polite"></p>
+                    <p class="vote-note">
+                        Голос сохраняется анонимно. Повторная оценка того же участника заменит предыдущую
+                        в этом браузере и профиле.
+                    </p>
                 </div>
             </section>
 
@@ -128,6 +164,7 @@
 
     </div>
 
+    <!-- Сначала библиотека Supabase, затем код сайта -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="index.js"></script>
 </body>
