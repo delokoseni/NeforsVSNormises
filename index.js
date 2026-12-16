@@ -205,6 +205,12 @@ const voteReason = document.getElementById("vote-reason");
 const voteSubmit = document.getElementById("vote-submit");
 const voteStatus = document.getElementById("vote-status");
 
+// Элементы альтернативного рейтинга по пользовательским голосам
+const communityMarkers = document.getElementById("community-scale-markers");
+const communityScaleArea = document.getElementById("community-scale-area");
+const communityVoteTotal = document.getElementById("community-vote-total");
+const communityRatingStatus = document.getElementById("community-rating-status");
+
 let selectedId = people[0]?.id ?? null;
 
 // --------------------------------------------------
@@ -548,6 +554,7 @@ async function submitVote() {
         if (error) throw error;
 
         voteStatus.textContent = "Голос успешно сохранён!";
+        await loadCommunityRatings();
     } catch (error) {
         console.error("Ошибка голосования:", error);
         voteStatus.textContent = `Не удалось сохранить голос: ${error.message}`;
@@ -557,6 +564,120 @@ async function submitVote() {
 }
 
 voteSubmit.addEventListener("click", submitVote);
+
+// --------------------------------------------------
+// АЛЬТЕРНАТИВНЫЙ РЕЙТИНГ ПО ГОЛОСАМ ПОЛЬЗОВАТЕЛЕЙ
+// --------------------------------------------------
+
+let communityRatings = [];
+
+async function loadCommunityRatings() {
+    if (!communityRatingStatus || !communityMarkers) return;
+    communityRatingStatus.textContent = "Загружаем пользовательские оценки...";
+
+    try {
+        await authReady;
+        if (!currentUser) throw new Error("Не удалось выполнить анонимный вход.");
+
+        const { data, error } = await supabaseClient
+            .from("votes")
+            .select("person_id, score");
+        if (error) throw error;
+
+        const totals = new Map();
+        (data || []).forEach(vote => {
+            if (!Number.isFinite(Number(vote.score))) return;
+            const current = totals.get(vote.person_id) || { sum: 0, count: 0 };
+            current.sum += Number(vote.score);
+            current.count += 1;
+            totals.set(vote.person_id, current);
+        });
+
+        communityRatings = people.map(person => {
+            const result = totals.get(person.id) || { sum: 0, count: 0 };
+            return {
+                ...person,
+                voteCount: result.count,
+                average: result.count ? result.sum / result.count : 0
+            };
+        });
+
+        const totalVotes = (data || []).length;
+        communityVoteTotal.textContent = `${totalVotes} ${getWord(totalVotes)} в голосовании`;
+        renderCommunityScale();
+        communityRatingStatus.textContent =
+            "Позиция рассчитывается по среднему арифметическому всех оценок участника.";
+    } catch (error) {
+        console.error("Не удалось загрузить пользовательский рейтинг:", error);
+        communityVoteTotal.textContent = "Нет данных";
+        communityRatingStatus.textContent =
+            "Не удалось загрузить голоса. Обнови страницу или проверь подключение к Supabase.";
+    }
+}
+
+function renderCommunityScale() {
+    if (!communityMarkers || !communityScaleArea) return;
+    communityMarkers.innerHTML = "";
+
+    const positionedPeople = [...communityRatings].sort(
+        (a, b) => a.average - b.average || a.name.localeCompare(b.name, "ru")
+    );
+    const laneLastPosition = [];
+
+    positionedPeople.forEach(person => {
+        const position = (person.average + 100) / 2;
+        let lane = 0;
+        while (laneLastPosition[lane] !== undefined && position - laneLastPosition[lane] < 6) lane++;
+        laneLastPosition[lane] = position;
+        person.position = position;
+        person.lane = lane;
+    });
+
+    const maxLane = Math.max(0, ...positionedPeople.map(person => person.lane));
+    const topOffset = 12;
+    const lineTop = 145;
+    const laneSpacing = 24;
+    communityScaleArea.style.height =
+        `${Math.max(190, topOffset + maxLane * laneSpacing + 35)}px`;
+
+    positionedPeople.forEach(person => {
+        const marker = document.createElement("div");
+        marker.className = "community-scale-marker";
+        marker.style.left = `${person.position}%`;
+        const markerY = topOffset + person.lane * laneSpacing;
+        const color = getColor(person.average);
+
+        const stem = document.createElement("div");
+        stem.className = "community-marker-stem";
+        stem.style.top = `${markerY + 9}px`;
+        stem.style.height = `${Math.max(0, lineTop - markerY - 9)}px`;
+
+        const dot = document.createElement("button");
+        dot.className = "community-marker-dot";
+        dot.type = "button";
+        dot.style.top = `${markerY}px`;
+        dot.style.background = color;
+        dot.style.color = color;
+
+        const averageText = person.voteCount
+            ? (person.average > 0 ? "+" : "") + person.average.toFixed(1)
+            : "0 (нет голосов)";
+        dot.title = `${person.name}: ${averageText}; голосов: ${person.voteCount}`;
+        dot.setAttribute("aria-label", dot.title);
+
+        dot.addEventListener("click", () => {
+            votePerson.value = person.id;
+            loadExistingVote();
+            document.getElementById("voting-section").scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        });
+
+        marker.append(stem, dot);
+        communityMarkers.appendChild(marker);
+    });
+}
 
 // --------------------------------------------------
 // ОБЩАЯ ОТРИСОВКА
@@ -587,8 +708,10 @@ render();
 authReady.then(() => {
     if (currentUser) {
         loadExistingVote();
+        loadCommunityRatings();
     } else {
         voteStatus.textContent =
             "Не удалось подключиться к голосованию. Попробуй обновить страницу.";
+        loadCommunityRatings();
     }
 });
