@@ -642,18 +642,18 @@ function renderCommunityScale() {
 
     positionedPeople.forEach(person => {
         const marker = document.createElement("div");
-        marker.className = "community-scale-marker";
+        marker.className = "scale-marker";
         marker.style.left = `${person.position}%`;
         const markerY = topOffset + person.lane * laneSpacing;
         const color = getColor(person.average);
 
         const stem = document.createElement("div");
-        stem.className = "community-marker-stem";
+        stem.className = "marker-stem";
         stem.style.top = `${markerY + 9}px`;
         stem.style.height = `${Math.max(0, lineTop - markerY - 9)}px`;
 
         const dot = document.createElement("button");
-        dot.className = "community-marker-dot";
+        dot.className = "marker-dot";
         dot.type = "button";
         dot.style.top = `${markerY}px`;
         dot.style.background = color;
