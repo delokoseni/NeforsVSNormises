@@ -527,3 +527,58 @@ footer {
         width: 100%;
     }
 }
+
+
+.voting-section {
+    margin: 30px 0;
+    padding: 24px;
+    background: #171725;
+    border: 1px solid #34344d;
+    border-radius: 16px;
+}
+
+.voting-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 500px;
+}
+
+.voting-form select,
+.voting-form textarea {
+    width: 100%;
+    padding: 12px;
+    color: white;
+    background: #222235;
+    border: 1px solid #454563;
+    border-radius: 8px;
+}
+
+.voting-form textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.voting-form input[type="range"] {
+    width: 100%;
+    accent-color: #9b70ff;
+}
+
+.voting-form button {
+    padding: 12px;
+    color: white;
+    background: linear-gradient(90deg, #8b5cf6, #4f8cff);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.voting-form button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#vote-status {
+    color: #a78bfa;
+}
+
