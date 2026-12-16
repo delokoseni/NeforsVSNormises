@@ -582,3 +582,148 @@ footer {
     color: #a78bfa;
 }
 
+
+
+/* Исправленное оформление формы голосования */
+.voting-section {
+    display: block;
+    margin: 30px 0 25px;
+    padding: 28px;
+    background: var(--card, #15151f);
+    border: 1px solid var(--border, #2b2b3b);
+    border-radius: 20px;
+}
+
+.voting-section .section-heading {
+    display: flex;
+    margin-bottom: 22px;
+}
+
+.voting-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    max-width: 560px;
+}
+
+.voting-form > label,
+.voting-form .vote-score-heading label {
+    display: block;
+    color: var(--text, #f5f5f7);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.voting-form select,
+.voting-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 14px;
+    color: var(--text, #f5f5f7);
+    background: var(--card-light, #1d1d2b);
+    border: 1px solid var(--border, #2b2b3b);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.voting-form select {
+    cursor: pointer;
+}
+
+.voting-form textarea {
+    min-height: 110px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.voting-form textarea::placeholder {
+    color: var(--muted, #89899b);
+}
+
+.voting-form input[type="range"] {
+    display: block;
+    width: 100%;
+    margin: 4px 0;
+    accent-color: var(--purple, #a855f7);
+    cursor: pointer;
+}
+
+.vote-score-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+#vote-score-value {
+    color: #c49aff;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.vote-range-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--muted, #89899b);
+    font-size: 11px;
+}
+
+.voting-form button#vote-submit {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 16px;
+    color: #fff;
+    background: linear-gradient(90deg, #8b5cf6, #4f8cff);
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter .2s, opacity .2s;
+}
+
+.voting-form button#vote-submit:hover:not(:disabled) {
+    filter: brightness(1.12);
+}
+
+.voting-form button#vote-submit:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+#vote-status {
+    min-height: 18px;
+    margin: 0;
+    color: #c49aff;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.vote-note {
+    margin: 0;
+    color: var(--muted, #89899b);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .voting-section {
+        padding: 20px 15px;
+        border-radius: 15px;
+    }
+
+    .voting-form {
+        max-width: 100%;
+    }
+
+    .vote-range-labels {
+        font-size: 10px;
+    }
+}
