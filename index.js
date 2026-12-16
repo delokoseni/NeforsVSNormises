@@ -1,4 +1,3 @@
-
 /*
     ПУБЛИЧНЫЙ РЕЙТИНГ
 
@@ -11,6 +10,45 @@
 
     Посетители сайта могут только просматривать рейтинг.
 */
+
+const SUPABASE_URL = "https://riuzxnxcmeaxdtbbwwtl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_SrCS7TsUKwRGcKOPf2kb0Q_jBYgLMIQ";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+let currentUser = null;
+
+async function initAnonymousAuth() {
+    // Проверяем существующую сессию
+    const { data: sessionData, error: sessionError } =
+        await supabaseClient.auth.getSession();
+
+    if (sessionError) {
+        console.error("Ошибка получения сессии:", sessionError);
+        return;
+    }
+
+    if (sessionData.session) {
+        currentUser = sessionData.session.user;
+        return;
+    }
+
+    // Создаём анонимного пользователя
+    const { data, error } =
+        await supabaseClient.auth.signInAnonymously();
+
+    if (error) {
+        console.error("Ошибка анонимной авторизации:", error);
+        return;
+    }
+
+    currentUser = data.user;
+}
+
+initAnonymousAuth();
 
 const people = [
     {
